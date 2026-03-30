@@ -144,3 +144,5 @@ CLIENT_URL=http://localhost:5173
 1. **Memory-Based Sorting**: Currently, the platform calculates distance and the complex weighting logic *in-memory* inside the Node controller (`server/controllers/provider.controller.js`). While this works optimally for anything under ~10,000 providers, fetching 1,000,000 provider documents from Mongo just to sort them via JS memory will crash the heap. (This is queued to be solved by the aforementioned `$geoNear` Aggregation upgrade).
 2. **Double-Booking Scale Protection**: While standard overlap validation exists, under a brutally high load-stampede (e.g. executing our `k6` script where 10,000 users click a provider's slot at the exact same millisecond), Node's asynchronous event loop could hypothetically race past the `findOne()` check before MongoDB writes the first ticket, leading to a duplicate.
 3. **Geolocation Strictness**: If the browser client blocks access to HTML5 Geolocation primitives, the engine defaults to a blind distance score (`DistanceScore = 0.5`) rather than halting the routing process.
+#   S e r v L i n k  
+ 
