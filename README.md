@@ -146,4 +146,5 @@ CLIENT_URL=http://localhost:5173
 3. **Geolocation Strictness**: If the browser client blocks access to HTML5 Geolocation primitives, the engine defaults to a blind distance score (`DistanceScore = 0.5`) rather than halting the routing process.
 #   S e r v L i n k  
  #   S e r v L i n k  
+ #   S e r v L i n k  
  
