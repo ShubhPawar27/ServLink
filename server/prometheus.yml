@@ -1,0 +1,19 @@
+global:
+  scrape_interval: 15s      # How often to scrape targets by default
+  evaluation_interval: 15s  # How often to evaluate rules
+
+scrape_configs:
+  - job_name: 'servlink-api'
+    static_configs:
+      # Target the specific NodeJS port. 
+      # Prom-client endpoint must be exposed on the express app at /metrics
+      - targets: ['api:5000']
+
+  - job_name: 'docker-desktop'
+    static_configs:
+      - targets: ['host.docker.internal:9323']
+
+  - job_name: 'redis'
+    static_configs:
+      # Requires redis_exporter container running alongside this to expose redis metrics natively
+      - targets: ['redis-exporter:9121']
