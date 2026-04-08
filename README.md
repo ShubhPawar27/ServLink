@@ -13,18 +13,25 @@ ServLink is an enterprise-grade MERN-stack application engineered to seamlessly 
 
 ## ✨ 2. Features Implemented 
 
-### Core Product (MVP Features)
+### Core Product Operations
 - ✅ **Role-Based Access Control (RBAC)**: Secure multi-tenant routing isolating User, Provider, and Admin gateways via stateless JWT authentication.
-- ✅ **The Smart Ranking Engine**: Dynamically calculates provider ranking scores based on a precise weighted formula: `(Rating × 0.35) + (Completion Rate × 0.25) + (Response Speed × 0.20) + (Distance Score × 0.10) + (Availability Score × 0.10)`.
-- ✅ **Mathematical Distance Matching**: Native Haversine formulas map dynamic User Geolocation coordinates against Providers to inject geographical distance calculations into the Ranking engine.
-- ✅ **Complex Booking State Machine**: End-to-end atomic transitions (`pending → accepted → in_progress → completed → cancelled`) preventing fatal race conditions and double-bookings.
-- ✅ **Automated Anomaly Detection**: Built-in review safeguards preventing users from rapidly stuffing fake reputation spikes.
+- ✅ **Real-Time Booking Chat**: Live, in-app messaging between Users and Providers powered by Socket.io, persisting all conversations to MongoDB.
+- ✅ **Live Notification Hub**: A dynamic, persistent notification system that tracks application lifecycle events directly in the navigation bar.
+- ✅ **Visual Analytics Engine**: Seamlessly integrated `recharts` to render stunning dynamic earnings and revenue trend graphs directly to Provider and Admin dashboards.
+- ✅ **Live GPS Tracking**: Real-time Leaflet mapping with Socket.io that allows Users to track their Provider's approach once a job is started.
+- ✅ **AI Job Scoping**: Integrated Anthropic AI functionality to help users diagnose their home service issues before booking.
+
+### Infrastructure & Scale Algorithm
+- 🧠 **The Smart Ranking Engine**: Dynamically calculates provider ranking scores based on a precise weighted formula: `(Rating × 0.35) + (Completion Rate × 0.25) + (Response Speed × 0.20) + (Distance Score × 0.10) + (Availability Score × 0.10)`.
+- 📍 **Mathematical Distance Matching**: Native Haversine formulas map dynamic User Geolocation coordinates against Providers to inject geographical distance calculations into the Ranking engine.
+- ⚙️ **Complex Booking State Machine**: End-to-end atomic transitions (`pending → accepted → in_progress → completed → cancelled`) preventing fatal race conditions and double-bookings.
+- 🛡️ **Automated Anomaly Detection**: Built-in review safeguards preventing users from rapidly stuffing fake reputation spikes.
 
 ### Enterprise Scale & DevOps Integrations
-- 🚀 **Robust Field Validation**: Granular `express-validator` middleware enforcing strong passwords (uppercase + numbers + symbols) and strict ISO-8601 Temporal timestamps.
-- 🐳 **Complete Containerization**: Independent `Dockerfiles` for Node and React (Nginx mapped), unified by `docker-compose.yml` for instant staging.
-- 📈 **Prometheus Telemetry**: Native scrape configurations attached to `/api/metrics` to expose live LCP/TTFB latency drops into Grafana.
-- 🧪 **k6 Load Testing**: Simulated 10k-User stampede testing scripts measuring the strict Transaction locks during concurrent booking storms.
+- 🚀 **Robust Field Validation**: Granular `express-validator` middleware enforcing strong passwords and strict ISO-8601 timestamps.
+- 🐳 **Complete Containerization**: Independent `Dockerfiles` for Node and React, unified by `docker-compose.yml`.
+- 📈 **Prometheus Telemetry**: Native scrape configurations attached to `/api/metrics` to expose live latency metrics.
+- 🧪 **k6 Load Testing**: Simulated 10k-User stampede testing scripts.
 - ⚙️ **CI/CD Pipelines**: Automated GitHub Actions mapping code to the Amazon Elastic Container Registry (ECR).
 
 ---
@@ -144,7 +151,3 @@ CLIENT_URL=http://localhost:5173
 1. **Memory-Based Sorting**: Currently, the platform calculates distance and the complex weighting logic *in-memory* inside the Node controller (`server/controllers/provider.controller.js`). While this works optimally for anything under ~10,000 providers, fetching 1,000,000 provider documents from Mongo just to sort them via JS memory will crash the heap. (This is queued to be solved by the aforementioned `$geoNear` Aggregation upgrade).
 2. **Double-Booking Scale Protection**: While standard overlap validation exists, under a brutally high load-stampede (e.g. executing our `k6` script where 10,000 users click a provider's slot at the exact same millisecond), Node's asynchronous event loop could hypothetically race past the `findOne()` check before MongoDB writes the first ticket, leading to a duplicate.
 3. **Geolocation Strictness**: If the browser client blocks access to HTML5 Geolocation primitives, the engine defaults to a blind distance score (`DistanceScore = 0.5`) rather than halting the routing process.
-#   S e r v L i n k  
- #   S e r v L i n k  
- #   S e r v L i n k  
- 

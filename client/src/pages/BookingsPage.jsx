@@ -6,7 +6,8 @@ import StarRating from '../components/common/StarRating';
 import Modal from '../components/common/Modal';
 import { formatDate, formatCurrency, getStatusText, getInitials, getErrorMessage } from '../utils/helpers';
 import toast from 'react-hot-toast';
-import { FiCalendar, FiClock, FiDollarSign, FiUser } from 'react-icons/fi';
+import { FiCalendar, FiClock, FiDollarSign, FiUser, FiMessageCircle } from 'react-icons/fi';
+import BookingChat from '../components/common/BookingChat';
 
 const BookingsPage = () => {
   const { isProvider } = useAuth();
@@ -32,6 +33,9 @@ const BookingsPage = () => {
   const [acceptBookingId, setAcceptBookingId] = useState(null);
   const [estimatedHours, setEstimatedHours] = useState('');
   const [acceptLoading, setAcceptLoading] = useState(false);
+
+  // Chat tracking
+  const [chatBooking, setChatBooking] = useState(null);
 
   useEffect(() => {
     fetchBookings();
@@ -232,6 +236,16 @@ const BookingsPage = () => {
 
                 {/* Actions */}
                 <div className="booking-actions">
+                  {/* Chat Action - Always available if booking is accepted or in_progress */}
+                  {['accepted', 'in_progress'].includes(booking.status) && (
+                    <button
+                      className="btn btn-outline btn-sm"
+                      onClick={() => setChatBooking(booking)}
+                    >
+                      <FiMessageCircle /> Message
+                    </button>
+                  )}
+
                   {/* Provider actions */}
                   {isProvider && booking.status === 'pending' && (
                     <>
@@ -382,6 +396,13 @@ const BookingsPage = () => {
           </button>
         </form>
       </Modal>
+
+      {/* Chat Modal */}
+      {chatBooking && (
+        <Modal isOpen={true} onClose={() => setChatBooking(null)} title="Live Support">
+          <BookingChat booking={chatBooking} onClose={() => setChatBooking(null)} />
+        </Modal>
+      )}
     </div>
   );
 };

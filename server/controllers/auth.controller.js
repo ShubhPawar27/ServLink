@@ -10,7 +10,7 @@ const ApiResponse = require('../utils/apiResponse');
  */
 const register = async (req, res, next) => {
   try {
-    const { name, email, password, role, phone, address } = req.body;
+    const { name, email, password, role, phone, address, services } = req.body;
 
     // Check if user already exists
     const existingUser = await User.findOne({ email });
@@ -32,6 +32,7 @@ const register = async (req, res, next) => {
     if (user.role === 'provider') {
       await Provider.create({
         user: user._id,
+        services: services || [],
         location: {
           city: address?.city || '',
           state: address?.state || '',

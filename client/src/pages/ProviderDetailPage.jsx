@@ -67,6 +67,8 @@ const ProviderDetailPage = () => {
         scheduledDate: bookingForm.scheduledDate,
         scheduledTime: bookingForm.scheduledTime,
         description: bookingForm.description,
+        estimatedHours: 1,
+        basePrice: provider.hourlyRate,
       });
       toast.success('Booking created successfully!');
       setShowBookingModal(false);

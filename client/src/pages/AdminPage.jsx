@@ -1,12 +1,14 @@
 import { useState, useEffect, useCallback } from 'react';
 import api from '../api/axios';
 import LoadingSpinner from '../components/common/LoadingSpinner';
+import AdminSurgeWidget from '../components/AdminSurgeWidget';
+import AdminLiveTracking from '../components/AdminLiveTracking';
 import { formatDate, formatCurrency, getErrorMessage } from '../utils/helpers';
 import toast from 'react-hot-toast';
 import {
   FiUsers, FiShield, FiBookOpen, FiStar, FiDollarSign,
   FiCheckCircle, FiXCircle, FiSearch, FiRefreshCw,
-  FiTrendingUp, FiAlertCircle,
+  FiTrendingUp, FiAlertCircle, FiList, FiPlus,
 } from 'react-icons/fi';
 
 // ─── Sub-components ─────────────────────────────────────────────────────────
@@ -60,6 +62,13 @@ const AdminPage = () => {
   const [bookingStatusFilter, setBookingStatusFilter] = useState('');
   const [bookingPagination, setBookingPagination] = useState({});
   const [bookingPage, setBookingPage] = useState(1);
+
+  // Services state
+  const [adminServices, setAdminServices] = useState([]);
+  const [servicesLoading, setServicesLoading] = useState(false);
+  const [showAddService, setShowAddService] = useState(false);
+  const [addServiceForm, setAddServiceForm] = useState({ name: '', category: '', description: '', icon: '🔧' });
+
 
   // ── Fetch Stats ──────────────────────────────────────────────────────────
   const fetchStats = useCallback(async () => {
@@ -123,6 +132,19 @@ const AdminPage = () => {
     }
   }, [bookingPage, bookingStatusFilter]);
 
+  // ── Fetch Services ───────────────────────────────────────────────────────
+  const fetchAdminServices = useCallback(async () => {
+    setServicesLoading(true);
+    try {
+      const { data } = await api.get('/providers/services');
+      setAdminServices(data.data?.services || []);
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    } finally {
+      setServicesLoading(false);
+    }
+  }, []);
+
   // ── Actions ──────────────────────────────────────────────────────────────
   const handleToggleUserStatus = async (userId, currentStatus) => {
     try {
@@ -145,6 +167,19 @@ const AdminPage = () => {
     }
   };
 
+  const handleAddService = async (e) => {
+    e.preventDefault();
+    try {
+      await api.post('/admin/services', addServiceForm);
+      toast.success('Service added successfully');
+      setShowAddService(false);
+      setAddServiceForm({ name: '', category: '', description: '', icon: '🔧' });
+      fetchAdminServices();
+    } catch (err) {
+      toast.error(getErrorMessage(err));
+    }
+  };
+
   // ── Effects ──────────────────────────────────────────────────────────────
   useEffect(() => { fetchStats(); }, [fetchStats]);
 
@@ -159,6 +194,10 @@ const AdminPage = () => {
   useEffect(() => {
     if (activeTab === 'bookings') fetchBookings();
   }, [activeTab, fetchBookings]);
+
+  useEffect(() => {
+    if (activeTab === 'services') fetchAdminServices();
+  }, [activeTab, fetchAdminServices]);
 
   const handleUserSearch = (e) => {
     e.preventDefault();
@@ -178,7 +217,7 @@ const AdminPage = () => {
 
         {/* Tabs */}
         <div className="tabs" style={{ marginBottom: 'var(--space-2xl)' }}>
-          {['overview', 'users', 'providers', 'bookings'].map((tab) => (
+          {['overview', 'users', 'providers', 'bookings', 'services'].map((tab) => (
             <TabButton key={tab} active={activeTab === tab} onClick={() => setActiveTab(tab)}>
               {tab.charAt(0).toUpperCase() + tab.slice(1)}
             </TabButton>
@@ -257,6 +296,16 @@ const AdminPage = () => {
                     </div>
                   </div>
                 )}
+                
+                {/* Dynamic Surge Pricing */}
+                <div className="dashboard-section">
+                  <AdminSurgeWidget />
+                </div>
+
+                {/* Live GPS Tracking */}
+                <div className="dashboard-section">
+                  <AdminLiveTracking />
+                </div>
 
                 {/* Quick Actions */}
                 <div className="dashboard-section">
@@ -269,6 +318,9 @@ const AdminPage = () => {
                     </button>
                     <button className="btn btn-outline" onClick={() => { setActiveTab('users'); }}>
                       <FiUsers /> Manage Users
+                    </button>
+                    <button className="btn btn-outline" onClick={() => { setActiveTab('services'); }}>
+                      <FiList /> Manage Services
                     </button>
                     <button className="btn btn-outline" onClick={fetchStats}>
                       <FiRefreshCw /> Refresh Stats
@@ -654,6 +706,120 @@ const AdminPage = () => {
                     </span>
                     <button disabled={bookingPage >= bookingPagination.pages} onClick={() => setBookingPage(p => p + 1)}>Next →</button>
                   </div>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ── Services Tab ── */}
+        {activeTab === 'services' && (
+          <div>
+            <div className="card" style={{ marginBottom: 'var(--space-lg)', padding: 'var(--space-md)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h3 style={{ margin: 0, fontSize: '1.1rem' }}>Platform Services</h3>
+                <div style={{ display: 'flex', gap: 'var(--space-sm)' }}>
+                  <button className="btn btn-outline btn-sm" onClick={fetchAdminServices}>
+                    <FiRefreshCw /> Refresh
+                  </button>
+                  <button className="btn btn-primary btn-sm" onClick={() => setShowAddService(!showAddService)}>
+                    <FiPlus /> Add Service
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {showAddService && (
+              <div className="card" style={{ marginBottom: 'var(--space-lg)' }}>
+                <h4 style={{ marginTop: 0, marginBottom: 'var(--space-md)' }}>Add New Service</h4>
+                <form onSubmit={handleAddService}>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label className="form-label">Service Name</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={addServiceForm.name}
+                        onChange={(e) => setAddServiceForm({ ...addServiceForm, name: e.target.value })}
+                        required
+                        placeholder="e.g. Roof Repair"
+                      />
+                    </div>
+                    <div className="form-group">
+                      <label className="form-label">Category</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={addServiceForm.category}
+                        onChange={(e) => setAddServiceForm({ ...addServiceForm, category: e.target.value })}
+                        required
+                        placeholder="e.g. Roofing"
+                      />
+                    </div>
+                  </div>
+                  <div className="form-row">
+                    <div className="form-group">
+                      <label className="form-label">Icon (Emoji)</label>
+                      <input
+                        type="text"
+                        className="form-input"
+                        value={addServiceForm.icon}
+                        onChange={(e) => setAddServiceForm({ ...addServiceForm, icon: e.target.value })}
+                        required
+                      />
+                    </div>
+                  </div>
+                  <div className="form-group">
+                    <label className="form-label">Description</label>
+                    <textarea
+                      className="form-textarea"
+                      value={addServiceForm.description}
+                      onChange={(e) => setAddServiceForm({ ...addServiceForm, description: e.target.value })}
+                    />
+                  </div>
+                  <div style={{ display: 'flex', gap: 'var(--space-sm)', justifyContent: 'flex-end' }}>
+                    <button type="button" className="btn btn-outline" onClick={() => setShowAddService(false)}>
+                      Cancel
+                    </button>
+                    <button type="submit" className="btn btn-primary">
+                      Save Service
+                    </button>
+                  </div>
+                </form>
+              </div>
+            )}
+
+            {servicesLoading ? (
+              <LoadingSpinner text="Loading services..." />
+            ) : (
+              <div className="grid-3" style={{ gap: 'var(--space-md)' }}>
+                {adminServices.length === 0 ? (
+                  <div className="card" style={{ gridColumn: '1 / -1', textAlign: 'center', padding: 'var(--space-xl)' }}>
+                    No services found. Add one above!
+                  </div>
+                ) : (
+                  adminServices.map((svc) => (
+                    <div key={svc._id} className="card" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-sm)' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)' }}>
+                          <span style={{ fontSize: '2rem' }}>{svc.icon}</span>
+                          <div>
+                            <div style={{ fontWeight: 600, fontSize: '1.1rem' }}>{svc.name}</div>
+                            <span className="badge badge-accepted" style={{ fontSize: '0.7rem' }}>{svc.category}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', flex: 1 }}>
+                        {svc.description || 'No description provided.'}
+                      </p>
+                      <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 'var(--space-sm)', marginTop: 'var(--space-sm)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>ID: {svc._id.slice(-6)}</span>
+                        <span style={{ fontSize: '0.75rem', color: svc.isActive ? 'var(--success-400)' : 'var(--error)' }}>
+                          {svc.isActive ? 'Active' : 'Inactive'}
+                        </span>
+                      </div>
+                    </div>
+                  ))
                 )}
               </div>
             )}

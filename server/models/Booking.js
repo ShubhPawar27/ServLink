@@ -45,6 +45,24 @@ const bookingSchema = new mongoose.Schema(
       type: Number,
       min: 0,
     },
+    basePrice: {
+      type: Number,
+      min: 0,
+    },
+    finalPrice: {
+      type: Number,
+      min: 0,
+    },
+    surgeMultiplier: {
+      type: Number,
+      default: 1.0,
+      min: 1.0,
+    },
+    surgeSnapshot: {
+      reason: String,
+      multiplierAtBooking: Number,
+      calculatedAt: Date
+    },
     cancellationReason: {
       type: String,
     },

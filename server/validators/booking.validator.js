@@ -27,6 +27,16 @@ const createBookingValidator = [
     .withMessage('Problem description is required')
     .isLength({ min: 10, max: 1000 })
     .withMessage('Description must be between 10 and 1000 characters'),
+  body('estimatedHours')
+    .notEmpty()
+    .withMessage('Estimated hours is required')
+    .isFloat({ min: 0.5 })
+    .withMessage('Minimum 0.5 hours'),
+  body('basePrice')
+    .notEmpty()
+    .withMessage('Base price is required')
+    .isFloat({ min: 0 })
+    .withMessage('Minimum base price must be 0'),
 ];
 
 const acceptBookingValidator = [

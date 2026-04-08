@@ -4,6 +4,7 @@ import { useSocket } from '../../context/SocketContext';
 import { getInitials } from '../../utils/helpers';
 import { useState } from 'react';
 import { FiMenu, FiX } from 'react-icons/fi';
+import NotificationMenu from './NotificationMenu';
 
 const Navbar = () => {
   const { user, isAuthenticated, logout, isAdmin, isProvider } = useAuth();
@@ -91,8 +92,10 @@ const Navbar = () => {
                     <div className="user-name">{user?.name}</div>
                     <div className="user-role">{user?.role}</div>
                   </div>
-                  {notifications.length > 0 && <div className="notification-dot" />}
                 </div>
+              </li>
+              <li>
+                <NotificationMenu />
               </li>
 
               <li>

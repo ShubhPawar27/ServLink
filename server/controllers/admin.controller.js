@@ -3,8 +3,37 @@ const Provider = require('../models/Provider');
 const Booking = require('../models/Booking');
 const Review = require('../models/Review');
 const Service = require('../models/Service');
+const TrackingSession = require('../models/TrackingSession');
 const ApiError = require('../utils/apiError');
 const ApiResponse = require('../utils/apiResponse');
+
+/**
+ * @desc    Get platform statistics
+ * @route   GET /api/admin/stats
+ * @access  Private (Admin)
+ */
+const createService = async (req, res, next) => {
+  try {
+    const { name, category, description, icon } = req.body;
+    
+    const existingService = await Service.findOne({ name: { $regex: new RegExp('^' + name + '$', 'i') } });
+    if (existingService) {
+      throw ApiError.badRequest('Service with this name already exists');
+    }
+
+    const service = await Service.create({
+      name,
+      category,
+      description,
+      icon,
+      isActive: true
+    });
+
+    ApiResponse.created(res, 'Service created successfully', { service });
+  } catch (error) {
+    next(error);
+  }
+};
 
 /**
  * @desc    Get platform statistics
@@ -238,6 +267,38 @@ const getBookings = async (req, res, next) => {
   }
 };
 
+/**
+ * @desc    Get all active tracking sessions globally
+ * @route   GET /api/admin/tracking/active
+ * @access  Private (Admin)
+ */
+const getActiveTrackingSessions = async (req, res, next) => {
+  try {
+    const activeSessions = await TrackingSession.find({ endedAt: { $exists: false } })
+      .populate({
+         path: 'providerId',
+         populate: { path: 'user' }
+      });
+      
+    const data = activeSessions.map(session => {
+       const latest = session.waypoints[session.waypoints.length - 1];
+       return {
+         bookingId: session.bookingId,
+         providerName: session.providerId?.user?.name || 'Provider',
+         lat: latest?.lat || 0,
+         lng: latest?.lng || 0,
+         heading: latest?.heading || 0,
+         speed: latest?.speed || 0,
+         timestamp: latest?.timestamp || session.startedAt,
+       };
+    });
+
+    ApiResponse.success(res, 'Active sessions retrieved', data);
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   getStats,
   getUsers,
@@ -245,4 +306,6 @@ module.exports = {
   verifyProvider,
   toggleUserStatus,
   getBookings,
+  getActiveTrackingSessions,
+  createService,
 };

@@ -7,7 +7,10 @@ const {
   verifyProvider,
   toggleUserStatus,
   getBookings,
+  getActiveTrackingSessions,
+  createService,
 } = require('../controllers/admin.controller');
+const credentialController = require('../controllers/credential.controller');
 const auth = require('../middleware/auth');
 const rbac = require('../middleware/rbac');
 
@@ -20,5 +23,12 @@ router.get('/providers', getProviders);
 router.get('/bookings', getBookings);
 router.patch('/providers/:id/verify', verifyProvider);
 router.patch('/users/:id/status', toggleUserStatus);
+router.post('/services', createService);
+
+router.get('/tracking/active', getActiveTrackingSessions);
+
+router.get('/credentials/pending', credentialController.adminGetPendingCredentials);
+router.patch('/credentials/:id/verify', credentialController.adminVerifyCredential);
+router.patch('/credentials/:id/reject', credentialController.adminRejectCredential);
 
 module.exports = router;

@@ -8,6 +8,7 @@ import toast from 'react-hot-toast';
 import {
   FiDollarSign, FiStar, FiCheckCircle, FiClock, FiTrendingUp, FiUsers, FiCalendar, FiEdit,
 } from 'react-icons/fi';
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 const DashboardPage = () => {
   const { user, providerProfile, setProviderProfile } = useAuth();
@@ -101,6 +102,23 @@ const DashboardPage = () => {
 
   const { stats, recentBookings, provider } = dashData;
 
+  const chartData = (recentBookings || [])
+    .filter(b => b.status === 'completed' && b.totalCost > 0)
+    .map(b => ({
+      date: new Date(b.scheduledDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      earnings: b.totalCost
+    }))
+    .reverse();
+
+  const finalChartData = chartData.length > 0 ? chartData : [
+    { date: 'Mon', earnings: 120 },
+    { date: 'Tue', earnings: 250 },
+    { date: 'Wed', earnings: 180 },
+    { date: 'Thu', earnings: 300 },
+    { date: 'Fri', earnings: 450 },
+    { date: 'Sat', earnings: 200 },
+  ];
+
   return (
     <div className="page-wrapper animate-fade-in" id="dashboard-page">
       <div className="container">
@@ -152,6 +170,33 @@ const DashboardPage = () => {
               <div className="stat-value">{stats.rankScore?.toFixed(3) || '0.000'}</div>
               <div className="stat-label">Rank Score</div>
             </div>
+          </div>
+        </div>
+
+        {/* Earnings Chart */}
+        <div className="card" style={{ marginBottom: 'var(--space-2xl)' }}>
+          <h3 className="card-title" style={{ marginBottom: 'var(--space-md)' }}>Earnings Trend</h3>
+          <div style={{ width: '100%', height: '300px' }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={finalChartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.1)" vertical={false} />
+                <XAxis dataKey="date" stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis stroke="var(--text-muted)" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(value) => `₹${value}`} />
+                <Tooltip 
+                  contentStyle={{ background: 'var(--bg-tertiary)', border: '1px solid var(--border-color)', borderRadius: '8px' }}
+                  itemStyle={{ color: 'var(--primary-400)', fontWeight: 'bold' }}
+                  labelStyle={{ color: 'var(--text-muted)' }}
+                />
+                <Line 
+                  type="monotone" 
+                  dataKey="earnings" 
+                  stroke="var(--primary-500)" 
+                  strokeWidth={3}
+                  dot={{ r: 4, fill: 'var(--bg-primary)', stroke: 'var(--primary-500)', strokeWidth: 2 }}
+                  activeDot={{ r: 6, fill: 'var(--primary-500)', stroke: 'white', strokeWidth: 2 }}
+                />
+              </LineChart>
+            </ResponsiveContainer>
           </div>
         </div>
 

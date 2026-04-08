@@ -56,6 +56,11 @@ const providerSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    badgeLevel: {
+      type: String,
+      enum: ['basic', 'verified', 'pro'],
+      default: 'basic',
+    },
     totalBookings: {
       type: Number,
       default: 0,
@@ -96,8 +101,14 @@ const providerSchema = new mongoose.Schema(
   },
   {
     timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
   }
 );
+
+providerSchema.virtual('isVerifiedPro').get(function () {
+  return this.badgeLevel === 'pro';
+});
 
 providerSchema.index({ rankScore: -1 });
 providerSchema.index({ 'location.city': 1 });

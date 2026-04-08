@@ -1,6 +1,7 @@
 const Booking = require('../models/Booking');
 const Provider = require('../models/Provider');
 const Service = require('../models/Service');
+const Notification = require('../models/Notification');
 const ApiError = require('../utils/apiError');
 const ApiResponse = require('../utils/apiResponse');
 const { BOOKING_STATUS, BOOKING_STATUS_TRANSITIONS } = require('../utils/constants');
@@ -14,7 +15,11 @@ const { emitToUser } = require('../services/socket.service');
  */
 const createBooking = async (req, res, next) => {
   try {
-    const { provider: providerId, service: serviceId, scheduledDate, scheduledTime, description } = req.body;
+    const { provider: providerId, service: serviceId, scheduledDate, scheduledTime, description, estimatedHours, basePrice } = req.body;
+    
+    if (!estimatedHours || basePrice === undefined) {
+      throw ApiError.badRequest('estimatedHours and basePrice must be provided');
+    }
 
     // Verify provider exists
     const provider = await Provider.findById(providerId).populate('user', '_id');
@@ -88,6 +93,19 @@ const createBooking = async (req, res, next) => {
       throw ApiError.conflict('You already have an active booking with this provider');
     }
 
+    // Calculate expecting base price server-side
+    const expectedBasePrice = provider.hourlyRate * estimatedHours;
+    
+    // Allow up to a 1% floating point difference
+    const tolerance = expectedBasePrice * 0.01 + 0.01;
+    if (Math.abs(expectedBasePrice - basePrice) > tolerance) {
+      throw ApiError.badRequest(`Provided base price (${basePrice}) does not match server calculation (${expectedBasePrice}) within tolerance limits.`);
+    }
+
+    // Determine Surge Data
+    const surgeMultiplier = req.surgeData ? req.surgeData.multiplier : 1.0;
+    const finalPrice = Math.round(expectedBasePrice * surgeMultiplier * 100) / 100;
+
     const booking = await Booking.create({
       user: req.user._id,
       provider: providerId,
@@ -95,6 +113,19 @@ const createBooking = async (req, res, next) => {
       scheduledDate: bookingDate,
       scheduledTime,
       description,
+      estimatedHours,
+      basePrice: expectedBasePrice,
+      finalPrice,
+      surgeMultiplier,
+      surgeSnapshot: req.surgeData ? {
+        reason: req.surgeData.reason,
+        multiplierAtBooking: req.surgeData.multiplier,
+        calculatedAt: req.surgeData.calculatedAt
+      } : {
+        reason: 'Standard Rules',
+        multiplierAtBooking: 1.0,
+        calculatedAt: new Date()
+      }
     });
 
     // Update provider stats
@@ -115,6 +146,13 @@ const createBooking = async (req, res, next) => {
       emitToUser(req.app.get('io'), provider.user._id.toString(), 'booking:new', {
         message: `New booking request from ${req.user.name}`,
         booking: populatedBooking,
+      });
+
+      await Notification.create({
+        user: provider.user._id,
+        title: 'New Booking Request',
+        message: `You have a new booking request from ${req.user.name} for ${service.name}`,
+        type: 'booking'
       });
     }
 
@@ -263,12 +301,24 @@ const transitionBookingStatus = async (req, res, next, targetStatus, additionalU
         message: `Booking status updated to ${targetStatus}`,
         booking: updatedBooking,
       });
+      await Notification.create({
+        user: booking.user._id,
+        title: 'Booking Update',
+        message: `Your booking status was updated to ${targetStatus}`,
+        type: 'booking'
+      });
 
       // Notify the provider's user account
       if (booking.provider && booking.provider.user) {
         emitToUser(io, booking.provider.user._id.toString(), 'booking:statusChanged', {
           message: `Booking status updated to ${targetStatus}`,
           booking: updatedBooking,
+        });
+        await Notification.create({
+          user: booking.provider.user._id,
+          title: 'Booking Update',
+          message: `Booking for ${booking.user.name} was updated to ${targetStatus}`,
+          type: 'booking'
         });
       }
     }

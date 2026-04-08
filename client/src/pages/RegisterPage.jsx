@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getErrorMessage } from '../utils/helpers';
 import toast from 'react-hot-toast';
 import { FiUser, FiBriefcase } from 'react-icons/fi';
+import api from '../api/axios';
 
 const RegisterPage = () => {
   const [formData, setFormData] = useState({
@@ -12,17 +13,40 @@ const RegisterPage = () => {
     password: '',
     role: 'user',
     phone: '',
+    services: [],
   });
+  const [availableServices, setAvailableServices] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
   const { register } = useAuth();
   const navigate = useNavigate();
 
+  useEffect(() => {
+    const fetchServices = async () => {
+      try {
+        const { data } = await api.get('/providers/services');
+        setAvailableServices(data.data.services || []);
+      } catch (err) {
+        console.error('Failed to load services');
+      }
+    };
+    fetchServices();
+  }, []);
+
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
     setError('');
     setFieldErrors({ ...fieldErrors, [e.target.name]: '' });
+  };
+
+  const toggleService = (serviceId) => {
+    setFormData((prev) => ({
+      ...prev,
+      services: prev.services.includes(serviceId)
+        ? prev.services.filter((id) => id !== serviceId)
+        : [...prev.services, serviceId],
+    }));
   };
 
   const handleSubmit = async (e) => {
@@ -149,6 +173,26 @@ const RegisterPage = () => {
             {fieldErrors.phone && <div style={{ color: '#ef4444', fontSize: '0.85rem', marginTop: '0.25rem' }}>{fieldErrors.phone}</div>}
             {fieldErrors.registrationTimestamp && <div style={{ color: '#ef4444', fontSize: '0.85rem', marginTop: '0.25rem' }}>{fieldErrors.registrationTimestamp}</div>}
           </div>
+
+          {formData.role === 'provider' && (
+            <div className="form-group animate-fade-in">
+              <label className="form-label">Select Your Services</label>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
+                {availableServices.map((svc) => (
+                  <button
+                    key={svc._id}
+                    type="button"
+                    className={`tag ${formData.services.includes(svc._id) ? 'tag-primary' : ''}`}
+                    style={{ cursor: 'pointer', padding: '6px 12px' }}
+                    onClick={() => toggleService(svc._id)}
+                  >
+                    {svc.icon} {svc.name}
+                  </button>
+                ))}
+              </div>
+              {fieldErrors.services && <div style={{ color: '#ef4444', fontSize: '0.85rem', marginTop: '0.25rem' }}>{fieldErrors.services}</div>}
+            </div>
+          )}
 
           <button
             type="submit"
